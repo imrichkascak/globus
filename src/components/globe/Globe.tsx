@@ -88,7 +88,7 @@ void main() {
   // odlesk slnka na hladine oceánu (oceán = výška 0)
   float ocean = 1.0 - land;
   vec3 H = normalize(uSunDir + V);
-  float spec = pow(max(dot(N, H), 0.0), 150.0) * ocean * 0.3 * uShowDay * smoothstep(0.0, 0.25, ndl);
+  float spec = pow(max(dot(N, H), 0.0), 420.0) * ocean * 0.5 * uShowDay * smoothstep(0.0, 0.25, ndl);
   dayFinal += vec3(0.85, 0.92, 1.0) * spec;
 
   vec3 nightTex = texture2D(uNightTex, vUv).rgb;
