@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Stars } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
 import Atmosphere from "./Atmosphere";
+import BlastLayer from "./BlastLayer";
 import BorderLines from "./BorderLines";
 import CameraRig from "./CameraRig";
 import Clouds from "./Clouds";
@@ -30,6 +31,7 @@ export default function GlobeScene() {
         <ContourLines />
         <Graticule />
         <YouAreHere />
+        <BlastLayer />
       </Suspense>
       <CameraRig />
     </Canvas>

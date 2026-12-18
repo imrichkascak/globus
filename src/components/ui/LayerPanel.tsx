@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Bomb,
   Cloud,
   Grid3X3,
   Layers,
@@ -18,6 +19,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useState } from "react";
+import { YIELDS_KT, formatYield } from "@/lib/blast";
 import { formatUtc } from "@/lib/geo";
 import { currentUtcHours, useGlobeStore, type LayerId } from "@/store/globe-store";
 
@@ -39,6 +41,10 @@ function PanelContent({ onClose }: { onClose?: () => void }) {
   const setSunUtc = useGlobeStore((s) => s.setSunUtc);
   const sunAuto = useGlobeStore((s) => s.sunAuto);
   const toggleSunAuto = useGlobeStore((s) => s.toggleSunAuto);
+  const nukeMode = useGlobeStore((s) => s.nukeMode);
+  const toggleNukeMode = useGlobeStore((s) => s.toggleNukeMode);
+  const yieldKt = useGlobeStore((s) => s.yieldKt);
+  const setYieldKt = useGlobeStore((s) => s.setYieldKt);
 
   return (
     <div className="flex flex-col gap-4">
@@ -129,6 +135,67 @@ function PanelContent({ onClose }: { onClose?: () => void }) {
             <LocateFixed className="size-3" />
             Teraz
           </button>
+        </div>
+      </div>
+
+      <div className="h-px bg-white/10" />
+
+      <div className="flex flex-col gap-2.5">
+        <div className="flex items-center justify-between">
+          <h2 className="flex items-center gap-2 font-display text-[13px] font-medium uppercase tracking-[0.18em] text-zinc-300">
+            <Bomb className="size-4 text-orange-300" strokeWidth={1.75} />
+            Simulácia
+          </h2>
+          {nukeMode && (
+            <span className="rounded-full bg-orange-400/15 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-orange-300">
+              aktívna
+            </span>
+          )}
+        </div>
+
+        <button
+          role="switch"
+          aria-checked={nukeMode}
+          aria-label="Výbuch na klik"
+          onClick={toggleNukeMode}
+          className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-white/[0.06]"
+        >
+          <span className="min-w-0 flex-1">
+            <span className={`block text-[13px] leading-tight ${nukeMode ? "text-zinc-100" : "text-zinc-400"}`}>
+              Výbuch na klik
+            </span>
+            <span className="block truncate text-[11px] leading-tight text-zinc-500">
+              dvojklik = 2× silnejšia
+            </span>
+          </span>
+          <span
+            className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${
+              nukeMode ? "bg-orange-400/80" : "bg-white/10"
+            }`}
+          >
+            <span
+              className={`absolute top-0.5 size-4 rounded-full bg-white shadow-sm transition-transform ${
+                nukeMode ? "translate-x-[18px]" : "translate-x-0.5"
+              }`}
+            />
+          </span>
+        </button>
+
+        <div className="flex items-center gap-1.5" role="group" aria-label="Sila bomby">
+          {YIELDS_KT.map((kt) => (
+            <button
+              key={kt}
+              onClick={() => setYieldKt(kt)}
+              aria-pressed={yieldKt === kt}
+              className={`flex-1 rounded-full border px-2 py-1 text-[11px] transition-colors ${
+                yieldKt === kt
+                  ? "border-orange-300/60 bg-orange-400/15 text-orange-200"
+                  : "border-white/10 bg-white/[0.04] text-zinc-400 hover:bg-white/10 hover:text-white"
+              }`}
+            >
+              {formatYield(kt)}
+            </button>
+          ))}
         </div>
       </div>
     </div>

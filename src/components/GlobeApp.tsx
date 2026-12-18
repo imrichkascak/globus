@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import BlastInfo from "./ui/BlastInfo";
 import CountryCard from "./ui/CountryCard";
 import CursorReadout from "./ui/CursorReadout";
 import HoverTooltip from "./ui/HoverTooltip";
@@ -31,6 +32,7 @@ export default function GlobeApp() {
       <LayerPanel />
       <ViewPresets />
       <CountryCard />
+      <BlastInfo />
       <CursorReadout />
       <HoverTooltip />
       <LoadingOverlay />

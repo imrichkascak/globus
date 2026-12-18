@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useEffect, useMemo } from "react";
+import { use, useEffect, useMemo, useRef } from "react";
 import { useFrame, useLoader, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { countryAt, sunDirForUtcHour, vec3ToLatLon } from "@/lib/geo";
@@ -173,6 +173,14 @@ export default function Globe() {
   ]);
   const elevTex = use(loadElevationTexture());
   const markAsset = useGlobeStore((s) => s.markAsset);
+  const clickTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (clickTimer.current) clearTimeout(clickTimer.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     markAsset("textures");
@@ -222,11 +230,37 @@ export default function Globe() {
     if (e.delta > 6) return; // bol to ťah, nie klik
     const { lat, lon } = vec3ToLatLon(e.point.x, e.point.y, e.point.z);
     const s = useGlobeStore.getState();
+    if (s.nukeMode) {
+      // počkaj 240 ms na prípadný dvojklik (ten odpáli 2× silnejšiu bombu)
+      if (clickTimer.current) clearTimeout(clickTimer.current);
+      clickTimer.current = setTimeout(() => {
+        clickTimer.current = null;
+        useGlobeStore.getState().detonate(lat, lon, 1);
+      }, 240);
+      return;
+    }
     s.setSelected(countryAt(s.countries, lat, lon));
   };
 
+  const handleDoubleClick = (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation();
+    const s = useGlobeStore.getState();
+    if (!s.nukeMode) return;
+    if (clickTimer.current) {
+      clearTimeout(clickTimer.current);
+      clickTimer.current = null;
+    }
+    const { lat, lon } = vec3ToLatLon(e.point.x, e.point.y, e.point.z);
+    s.detonate(lat, lon, 2);
+  };
+
   return (
-    <mesh onPointerMove={handlePointerMove} onPointerOut={handlePointerOut} onClick={handleClick}>
+    <mesh
+      onPointerMove={handlePointerMove}
+      onPointerOut={handlePointerOut}
+      onClick={handleClick}
+      onDoubleClick={handleDoubleClick}
+    >
       <sphereGeometry args={[1, 160, 80]} />
       <primitive object={material} attach="material" />
     </mesh>
