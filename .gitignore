@@ -28,6 +28,9 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# surové stiahnuté dáta (dajú sa znovu stiahnuť cez `pnpm data`)
+/scripts/.cache/
 .pnpm-debug.log*
 
 # env files (can opt-in for committing if needed)
