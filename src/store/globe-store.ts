@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { DEFAULT_YIELD_KT, MAX_BLASTS } from "@/lib/blast";
+import { DEFAULT_BURST, DEFAULT_YIELD_KT, MAX_BLASTS, type BurstType } from "@/lib/blast";
 import type { Country } from "@/lib/geo";
 
 export type LayerId = "day" | "night" | "clouds" | "relief" | "contours" | "borders" | "grid";
@@ -15,6 +15,8 @@ export type Blast = {
   lon: number;
   /** výsledná sila v kilotonách (už vrátane ×2 z dvojkliku) */
   yieldKt: number;
+  /** typ výbuchu v čase odpálenia (vzdušný / povrchový) */
+  burst: BurstType;
   /** true = dvojklik (2× sila) */
   double: boolean;
   /** performance.now() v čase odpálenia */
@@ -52,6 +54,8 @@ type GlobeState = {
   toggleNukeMode: () => void;
   yieldKt: number;
   setYieldKt: (kt: number) => void;
+  burst: BurstType;
+  setBurst: (burst: BurstType) => void;
   blasts: Blast[];
   /** Odpáli bombu na súradniciach; `mult` = 2 pri dvojkliku (2× sila). */
   detonate: (lat: number, lon: number, mult?: 1 | 2) => void;
@@ -101,6 +105,8 @@ export const useGlobeStore = create<GlobeState>((set) => ({
   toggleNukeMode: () => set((s) => ({ nukeMode: !s.nukeMode, selected: !s.nukeMode ? null : s.selected })),
   yieldKt: DEFAULT_YIELD_KT,
   setYieldKt: (kt) => set({ yieldKt: kt }),
+  burst: DEFAULT_BURST,
+  setBurst: (burst) => set({ burst }),
   blasts: [],
   detonate: (lat, lon, mult = 1) =>
     set((s) => ({
@@ -111,6 +117,7 @@ export const useGlobeStore = create<GlobeState>((set) => ({
           lat,
           lon,
           yieldKt: s.yieldKt * mult,
+          burst: s.burst,
           double: mult === 2,
           start: performance.now(),
         },

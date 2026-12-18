@@ -1,25 +1,37 @@
 "use client";
 
 import { Bomb, Trash2 } from "lucide-react";
-import { DEFAULT_BLAST_NOTE, blastZones, formatKm, formatYield } from "@/lib/blast";
+import {
+  blastHeightKm,
+  blastNote,
+  blastZones,
+  formatHeight,
+  formatKm,
+  formatYield,
+} from "@/lib/blast";
 import { formatCoords } from "@/lib/geo";
 import { useGlobeStore } from "@/store/globe-store";
 
 const ZONE_ROWS = [
   { key: "psi20Km", label: "20 psi", hint: "úplná deštrukcia", dot: "bg-red-500" },
-  { key: "psi5Km", label: "5 psi", hint: "budovy ťažko poškodené", dot: "bg-orange-400" },
+  { key: "psi5Km", label: "5 psi", hint: "ťažko poškodené", dot: "bg-orange-400" },
+  { key: "thermalKm", label: "3. st.", hint: "popáleniny kože", dot: "bg-fuchsia-400" },
   { key: "psi1Km", label: "1 psi", hint: "rozbité okná", dot: "bg-yellow-300" },
   { key: "fireballKm", label: "oheň", hint: "ohnivá guľa", dot: "bg-amber-100" },
 ] as const;
 
-/** Karta posledného výbuchu: reálne rozmery zón (km) + vyčistenie. */
+/** Karta posledného výbuchu: reálne rozmery zón (km), typ výbuchu + vyčistenie. */
 export default function BlastInfo() {
   const blasts = useGlobeStore((s) => s.blasts);
   const clearBlasts = useGlobeStore((s) => s.clearBlasts);
   const last = blasts[blasts.length - 1];
   if (!last) return null;
 
-  const zones = blastZones(last.yieldKt);
+  const zones = blastZones(last.yieldKt, last.burst);
+  const burstLine =
+    last.burst === "air"
+      ? `vzdušný výbuch · výška ${formatHeight(blastHeightKm(last.yieldKt, last.burst))}`
+      : "povrchový výbuch · kontakt so zemou";
 
   return (
     <div className="glass absolute right-4 top-[112px] z-20 w-[236px] rounded-2xl p-3.5 sm:right-7 sm:top-24 sm:w-64">
@@ -38,6 +50,7 @@ export default function BlastInfo() {
             <p className="mt-1 font-mono text-[10px] tracking-wide text-zinc-500">
               {formatCoords(last.lat, last.lon)}
             </p>
+            <p className="mt-0.5 text-[10px] leading-tight text-zinc-400">{burstLine}</p>
           </div>
         </div>
         <button
@@ -61,7 +74,7 @@ export default function BlastInfo() {
         ))}
       </ul>
 
-      <p className="mt-2.5 text-[10px] leading-snug text-zinc-500">{DEFAULT_BLAST_NOTE}</p>
+      <p className="mt-2.5 text-[10px] leading-snug text-zinc-500">{blastNote(last.burst)}</p>
     </div>
   );
 }

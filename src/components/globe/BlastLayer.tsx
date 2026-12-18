@@ -27,6 +27,7 @@ uniform float uFire;  // uhlový polomer ohnivej gule (rad, po schematickom zvä
 uniform float uR20;
 uniform float uR5;
 uniform float uR1;
+uniform float uRT; // 3. st. popáleniny (medzi 5 a 1 psi)
 
 varying vec3 vNormalW;
 
@@ -71,9 +72,11 @@ void main() {
   // 3) trvalé prstence zón — objavia sa, keď ich vlna dosiahne
   float z20 = smoothstep(px * 1.8, 0.0, abs(ang - uR20)) * step(uR20, shockR);
   float z5 = smoothstep(px * 1.8, 0.0, abs(ang - uR5)) * step(uR5, shockR);
+  float zT = smoothstep(px * 1.8, 0.0, abs(ang - uRT)) * step(uRT, shockR);
   float z1 = smoothstep(px * 1.8, 0.0, abs(ang - uR1)) * step(uR1, shockR);
   col += vec3(1.0, 0.20, 0.16) * z20 * 0.9;
   col += vec3(1.0, 0.55, 0.12) * z5 * 0.8;
+  col += vec3(1.0, 0.34, 0.80) * zT * 0.62;
   col += vec3(1.0, 0.86, 0.25) * z1 * 0.6;
 
   // jemný nádych vnútri 20 psi zóny
@@ -97,7 +100,7 @@ function BlastMesh({ blast }: { blast: Blast }) {
   );
 
   const material = useMemo(() => {
-    const zones = blastZones(blast.yieldKt);
+    const zones = blastZones(blast.yieldKt, blast.burst);
     const [x, y, z] = latLonToVec3(blast.lat, blast.lon, 1);
     return new THREE.ShaderMaterial({
       vertexShader: VERTEX,
@@ -112,6 +115,7 @@ function BlastMesh({ blast }: { blast: Blast }) {
         uR20: { value: angularRadius(zones.psi20Km) },
         uR5: { value: angularRadius(zones.psi5Km) },
         uR1: { value: angularRadius(zones.psi1Km) },
+        uRT: { value: angularRadius(zones.thermalKm) },
       },
     });
   }, [blast]);

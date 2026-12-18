@@ -19,7 +19,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useState } from "react";
-import { YIELDS_KT, formatYield } from "@/lib/blast";
+import { BURST_LABELS, YIELDS_KT, blastHeightKm, formatHeight, formatYield, type BurstType } from "@/lib/blast";
 import { formatUtc } from "@/lib/geo";
 import { currentUtcHours, useGlobeStore, type LayerId } from "@/store/globe-store";
 
@@ -45,6 +45,8 @@ function PanelContent({ onClose }: { onClose?: () => void }) {
   const toggleNukeMode = useGlobeStore((s) => s.toggleNukeMode);
   const yieldKt = useGlobeStore((s) => s.yieldKt);
   const setYieldKt = useGlobeStore((s) => s.setYieldKt);
+  const burst = useGlobeStore((s) => s.burst);
+  const setBurst = useGlobeStore((s) => s.setBurst);
 
   return (
     <div className="flex flex-col gap-4">
@@ -197,6 +199,28 @@ function PanelContent({ onClose }: { onClose?: () => void }) {
             </button>
           ))}
         </div>
+
+        <div className="flex items-center gap-1.5" role="group" aria-label="Typ výbuchu">
+          {(["air", "surface"] as BurstType[]).map((b) => (
+            <button
+              key={b}
+              onClick={() => setBurst(b)}
+              aria-pressed={burst === b}
+              className={`flex-1 rounded-full border px-2 py-1 text-[11px] transition-colors ${
+                burst === b
+                  ? "border-white/30 bg-white/[0.12] text-zinc-100"
+                  : "border-white/10 bg-white/[0.04] text-zinc-400 hover:bg-white/10 hover:text-white"
+              }`}
+            >
+              {BURST_LABELS[b]}
+            </button>
+          ))}
+        </div>
+        <p className="-mt-1 text-[10px] leading-snug text-zinc-500">
+          {burst === "air"
+            ? `optimálna výška ${formatHeight(blastHeightKm(yieldKt, "air"))} · najväčší dosah 5 a 1 psi`
+            : "kontakt so zemou · vyšší blízky tlak (20 psi), menší ďaleký dosah"}
+        </p>
       </div>
     </div>
   );

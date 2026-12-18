@@ -22,7 +22,7 @@ Deň/noc podľa reálnej polohy slnka, **oblaky**, reliéf, **reálne vrstevnice
 - **Vyhľadávanie** — ~70 miest (slovenské aj svetové) bez ohľadu na diakritiku, Enter/klik = fly-to.
 - **Súradnice pod kurzorom** v kartografickom tvare (`48,70° s. š. · 19,11° v. d.`).
 - **„Tu si"** — červený pulzujúci bod s štítkom na tvojej polohe (geolokácia prehliadača, fallback Bratislava); konštantná veľkosť na obrazovke, na odvrátenej strane glóbu skrytý.
-- **Simulácia výbuchu** — switch „Výbuch na klik" v paneli: klik na glóbus odpáli bombu (biely záblesk, ohnivá guľa, tlaková vlna, zóny 20 / 5 / 1 psi), **dvojklik = 2× silnejšia**; na výber 15 kt / 100 kt / 1 Mt, max 6 výbuchov, karta s reálnymi polomermi v km. Polomery sú na glóbuse schematicky ×80 (reálne km sú sub-pixel), v karte sú skutočné hodnoty.
+- **Simulácia výbuchu** — switch „Výbuch na klik" v paneli: klik na glóbus odpáli bombu (biely záblesk, ohnivá guľa, tlaková vlna, zóny 20 / 5 / 1 psi + tepelné popáleniny 3. st.), **dvojklik = 2× silnejšia**; na výber 15 kt / 100 kt / 1 Mt a typ výbuchu **vzdušný** (optimálna výška 240 m × Y^⅓, OTA 1979) / **povrchový** (Kinney-Graham: vyšší blízky tlak, menší ďaleký dosah), max 6 výbuchov, karta s reálnymi polomermi v km, výškou výbuchu a zdrojom modelu. Polomery sú na glóbuse schematicky ×80 (reálne km sú sub-pixel), v karte sú skutočné hodnoty.
 - **Responzívne** — desktop panel vľavo, mobilný bottom sheet, adaptívny FOV kamery (glóbus sa vždy vmestí), sklenené (glass) panely.
 
 ## Spustenie
@@ -88,7 +88,7 @@ src/
     ui/                   TopBar, LayerPanel, BlastInfo, ViewPresets, SearchBox, CountryCard,
                           HoverTooltip, CursorReadout, LoadingOverlay
   lib/
-    blast.ts              rozmery zón z yieldu, schematické uhlové polomery, formátovanie
+    blast.ts              rozmery zón z yieldu (vzdušný OTA 1979 / povrchový Kinney-Graham), výška výbuchu, schematické uhlové polomery, formátovanie
     geo.ts                lat/lon ↔ 3D vektor, poloha slnka, bod-in-polygón, isFrontFacing, SK formáty
     globe-data.ts         fetch + dekódovanie contours.bin / borders.json (cachovaná promise)
     contour-mesh.ts       polyline → BufferGeometry (pozície + farby)
@@ -117,7 +117,7 @@ Overené v produkčnom builde (`pnpm build && PORT=3040 pnpm start`) cez CDP v s
 - vyhľadávanie „kos" → Košice → fly-to;
 - oblaky: vrstva viditeľná (posunú sa aj po vypnutí/zapnutí cez panel), toggle ju skryje; pri statickej kamere a zastavenej rotácii sa medzi dvoma screenshotmi (5 s) zmenilo 103 726 px v kruhu glóbu = drift oblakov;
 - „Tu si": bez geolokácie marker na fallbacku (Bratislava, label x=611 po presete Slovensko), s `Emulation.setGeolocationOverride` (Košice) sa posunul na x=750; po lete na odvrátenú stranu (Pacifik) má label `opacity: 0`; veľkosť markera je na obrazovke konštantná (64 px) pri každom zoome;
-- simulácia výbuchu: switch v paneli (`nukeMode`), klik na glóbus → `blasts=[{100 kt, dvojklik:false}]` (po 240 ms debounce), dvojklik → `200 kt, double:true` (karta „200 kt ×2 DVOJKLIK"), výber 1 Mt → `1000 kt` a karta `20 psi 2,2 km · 5 psi 7 km · 1 psi 22 km · oheň 1,2 km`; tlačidlo Vyčistiť → 0 výbuchov; po vypnutí switchu klik znova vyberá štát (Niger/NE); screenshoty v záblesku (0,3 s) aj s prstencami (1,85 s);
+- simulácia výbuchu: switch v paneli (`nukeMode`), klik na glóbus → `blasts=[{100 kt, air}]` (po 240 ms debounce), dvojklik → `200 kt, double:true, surface` (karta „200 kt ×2 DVOJKLIK"); vzdušný 100 kt karta `20 psi 0,6 km · 5 psi 3,2 km · 3. st. 3,9 km · 1 psi 8,6 km · oheň 0,43 km` + „výška 1,1 km" (OTA), povrchový 100 kt `1,1 / 2,1 / 3 / 6,2 / 0,56 km` (Kinney-Graham; 20 psi väčšie, 5/1 psi menšie než vzdušný); výber 1 Mt → 1000 kt; tlačidlo Vyčistiť → 0 výbuchov; po vypnutí switchu klik znova vyberá štát (Niger/NE); screenshoty v záblesku (0,3 s) aj s prstencami (1,8 s); žiadny text v karte nie je orezaný (`truncated: []`);
 - mobil 390×844 (DPR 2): canvas 390×844, bez horizontálneho scrollu, FOV 58, init vzdialenosť 4.53, sheet vrstiev funguje, preset Slovensko → dist 1.50.
 
 ## Checklist
@@ -128,13 +128,13 @@ Overené v produkčnom builde (`pnpm build && PORT=3040 pnpm start`) cez CDP v s
 - [x] M4 — vrstvy (satelit, noc, oblaky, reliéf, vrstevnice, hranice, mriežka) + slnko (UTC slider, animácia, Teraz)
 - [x] M5 — UI: panel vrstiev (desktop + mobile sheet), presety s fly-to, vyhľadávanie, tooltip, karta štátu, readout súradníc, loading overlay
 - [x] M6 — testy (vitest), lint, tsc, produkčný build, README, Vercel deploy
-- [x] M7 — simulácia výbuchu: switch, klik/dvojklik (2× sila), sily 15 kt / 100 kt / 1 Mt, tlaková vlna + zóny 20/5/1 psi, karta s reálnymi km, vyčistenie
+- [x] M7 — simulácia výbuchu: switch, klik/dvojklik (2× sila), sily 15 kt / 100 kt / 1 Mt, vzdušný/povrchový výbuch (OTA 1979 vs Kinney-Graham, výška 240 m × Y^⅓), tlaková vlna + zóny 20/5/1 psi + popáleniny 3. st., karta s reálnymi km, vyčistenie
 
 ## Obmedzenia a ďalšie kroky
 
 - Textúry sú 4096 px — pri najbližšom zoome (d ≈ 1.2) sú mäkké; 8k by pomohlo (väčší prenos).
 - Výšková mriežka je z=4 (~20 km/px pri rovníku) — vrstevnice sú na globálne meradlo, nie na turistické mapy; regionálny detail by chcel z=8+ dlaždice pre vybraný výrez.
-- Polomery výbuchu sú orientačné (vzdušný výbuch, ~ Y^⅓) a na glóbuse schematicky ×80 — nie sú to presné dáta NUKEMAP-u; zóny sú 20 / 5 / 1 psi + ohnivá guľa.
+- Polomery výbuchu sú orientačné — vzdušný výbuch v optimálnej výške (OTA 1979, škálovanie Y^⅓) alebo povrchový výbuch (Kinney-Graham); na glóbuse schematicky ×80. Zóny: 20 / 5 / 1 psi, ohnivá guľa (Glasstone §2.127) a tepelné popáleniny 3. st. (fit tabuľky §7.96, jasný deň) — nie sú to presné dáta NUKEMAP-u (chýba časť efektov ako EMP, rádioaktívny spad, tiene budov).
 - Odlesk slnka je priblížený (nie fyzikálne Merkátorové skreslenie) — na efekt stačí.
 - Nápady: tiene oblakov na povrch, time-lapse terminátora, export screenshotu (canvas.toBlob), URL stav (pohľad + vrstvy), PWA.
 
@@ -144,5 +144,6 @@ Overené v produkčnom builde (`pnpm build && PORT=3040 pnpm start`) cez CDP v s
 - Oblaky: `fair_clouds_4k.png` z [turban/webgl-earth](https://github.com/turban/webgl-earth) — NASA-derived cloud cover, voľne použiteľné.
 - Hranice: [Natural Earth](https://www.naturalearthdata.com/) 1:50m Admin 0 Countries, public domain.
 - Výšky: [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen Terrarium), zdrojové dáta SRTM / GMTED2010 / ETOPO1 a i.
+- Model výbuchu: US Office of Technology Assessment (1979), *The Effects of Nuclear Weapons* — Glasstone & Dolan (3. vyd. 1977, §2.127 ohnivá guľa, §7.96 tepelné žiarenie), Kinney-Graham (tlak povrchového výbuchu); škálovanie a tabuľky podľa verejne publikovaných modelov (nukeblastsimulator.com, monitorworld.app). Orientačné hodnoty pre vzdelávacie účely.
 - Fonty: Inter, Space Grotesk (SIL Open Font License) cez `next/font`.
 - Ikony: [lucide](https://lucide.dev) (ISC).
