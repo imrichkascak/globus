@@ -21,6 +21,7 @@ Deň/noc podľa reálnej polohy slnka, **oblaky**, reliéf, **reálne vrstevnice
 - **Interakcia** — ťahanie = rotácia, scroll/pinch = zoom, hover nad štátom = tooltip, klik = karta štátu (slovenský názov cez `Intl.DisplayNames`, ISO kód, kontinent, populácia), Esc zatvorí.
 - **Vyhľadávanie** — ~70 miest (slovenské aj svetové) bez ohľadu na diakritiku, Enter/klik = fly-to.
 - **Súradnice pod kurzorom** v kartografickom tvare (`48,70° s. š. · 19,11° v. d.`).
+- **„Tu si"** — červený pulzujúci bod s štítkom na tvojej polohe (geolokácia prehliadača, fallback Bratislava); konštantná veľkosť na obrazovke, na odvrátenej strane glóbu skrytý.
 - **Responzívne** — desktop panel vľavo, mobilný bottom sheet, adaptívny FOV kamery (glóbus sa vždy vmestí), sklenené (glass) panely.
 
 ## Spustenie
@@ -80,11 +81,12 @@ src/
       BorderLines.tsx     LineSegments hraníc + načítanie dát
       ContourLines.tsx    LineSegments vrstevníc (vertex colors podľa výšky)
       Graticule.tsx       mriežka po 15°
+      YouAreHere.tsx      červený „Tu si" marker (geolokácia, billboard shader, pulz)
       CameraRig.tsx       PerspectiveCamera (adaptívny FOV), OrbitControls, fly-to, auto-slnko
     ui/                   TopBar, LayerPanel, ViewPresets, SearchBox, CountryCard,
                           HoverTooltip, CursorReadout, LoadingOverlay
   lib/
-    geo.ts                lat/lon ↔ 3D vektor, poloha slnka, bod-in-polygón, SK formáty
+    geo.ts                lat/lon ↔ 3D vektor, poloha slnka, bod-in-polygón, isFrontFacing, SK formáty
     globe-data.ts         fetch + dekódovanie contours.bin / borders.json (cachovaná promise)
     contour-mesh.ts       polyline → BufferGeometry (pozície + farby)
     border-mesh.ts        hranice → úsečky (preskakuje skoky cez antimeridián)
@@ -111,6 +113,7 @@ Overené v produkčnom builde (`pnpm build && PORT=3040 pnpm start`) cez CDP v s
 - reliéf + slnko 10:30 → hypsometrická mapa (Alpy biele, nížiny zelené), screenshot skontrolovaný;
 - vyhľadávanie „kos" → Košice → fly-to;
 - oblaky: vrstva viditeľná (posunú sa aj po vypnutí/zapnutí cez panel), toggle ju skryje; pri statickej kamere a zastavenej rotácii sa medzi dvoma screenshotmi (5 s) zmenilo 103 726 px v kruhu glóbu = drift oblakov;
+- „Tu si": bez geolokácie marker na fallbacku (Bratislava, label x=611 po presete Slovensko), s `Emulation.setGeolocationOverride` (Košice) sa posunul na x=750; po lete na odvrátenú stranu (Pacifik) má label `opacity: 0`; veľkosť markera je na obrazovke konštantná (64 px) pri každom zoome;
 - mobil 390×844 (DPR 2): canvas 390×844, bez horizontálneho scrollu, FOV 58, init vzdialenosť 4.53, sheet vrstiev funguje, preset Slovensko → dist 1.50.
 
 ## Checklist

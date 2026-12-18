@@ -26,6 +26,23 @@ export function vec3ToLatLon(x: number, y: number, z: number): LatLon {
 }
 
 /**
+ * Je bod na guli viditeľný z pozície kamery? Porovná normálu bodu
+ * so smerom od bodu ku kamere (dot > threshold ≈ uhol < ~87°).
+ */
+export function isFrontFacing(
+  point: readonly [number, number, number],
+  camera: readonly [number, number, number],
+  threshold = 0.05,
+): boolean {
+  const r = Math.hypot(point[0], point[1], point[2]) || 1;
+  const dx = camera[0] - point[0];
+  const dy = camera[1] - point[1];
+  const dz = camera[2] - point[2];
+  const d = Math.hypot(dx, dy, dz) || 1;
+  return (point[0] * dx + point[1] * dy + point[2] * dz) / (r * d) > threshold;
+}
+
+/**
  * Smerový vektor slnka pre daný okamih (zjednodušený astronomický model):
  * deklinácia z dňa v roku, subsolárna dĺžka z UTC hodiny (12:00 UTC → 0°).
  */

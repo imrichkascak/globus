@@ -10,6 +10,7 @@ import Clouds from "./Clouds";
 import ContourLines from "./ContourLines";
 import Globe from "./Globe";
 import Graticule from "./Graticule";
+import YouAreHere from "./YouAreHere";
 
 /** Plátno scény: glóbus, atmosféra, vektorové vrstvy, hviezdy a kamera. */
 export default function GlobeScene() {
@@ -28,6 +29,7 @@ export default function GlobeScene() {
         <BorderLines />
         <ContourLines />
         <Graticule />
+        <YouAreHere />
       </Suspense>
       <CameraRig />
     </Canvas>

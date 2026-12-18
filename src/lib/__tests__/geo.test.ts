@@ -4,6 +4,7 @@ import {
   countryNameSk,
   formatCoords,
   formatUtc,
+  isFrontFacing,
   latLonToVec3,
   pointInRings,
   sunDirection,
@@ -57,6 +58,19 @@ describe("sunDirection", () => {
     const [x, , z] = sunDirection(new Date("2026-06-21T00:00:00Z"));
     expect(x).toBeLessThan(-0.8);
     expect(Math.abs(z)).toBeLessThan(0.1);
+  });
+});
+
+describe("isFrontFacing", () => {
+  it("is true only when the camera is on the point's hemisphere", () => {
+    expect(isFrontFacing([1, 0, 0], [3, 0, 0])).toBe(true);
+    expect(isFrontFacing([1, 0, 0], [-3, 0, 0])).toBe(false);
+    expect(isFrontFacing([1, 0, 0], [0, 3, 0])).toBe(false);
+  });
+
+  it("handles a point near the limb", () => {
+    expect(isFrontFacing([0, 0, 1], [0.1, 0, 2])).toBe(true);
+    expect(isFrontFacing([0, 0, 1], [2, 0, 0.05])).toBe(false);
   });
 });
 
