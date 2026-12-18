@@ -1,16 +1,17 @@
 # GLOBUS — interaktívny 3D glóbus
 
 Interaktívny 3D glóbus Zeme postavený na **Next.js 16 + React Three Fiber + Tailwind CSS 4**.
-Deň/noc podľa reálnej polohy slnka, reliéf, **reálne vrstevnice** z výškových dát, hranice štátov s pickovaním, prednastavené pohľady s plynulým letom kamery a vyhľadávanie miest.
+Deň/noc podľa reálnej polohy slnka, **oblaky**, reliéf, **reálne vrstevnice** z výškových dát, hranice štátov s pickovaním, prednastavené pohľady s plynulým letom kamery a vyhľadávanie miest.
 
 > **Next.js vs. iné metaframeworky:** zvolený Next.js (App Router) — Vercel-native deploy, serverový shell s metadátami a statické dáta v `public/`. Vite + React by bol o čosi ľahší, ale bez Vercel výhod; MapLibre/Cesium by vedeli rastrové dlaždice, no custom shadery (terminátor, atmosféra, hypsometria) a „wow" efekt sú na R3F prirodzenejšie.
 
 ## Funkcie
 
 - **Glóbus so shaderom** — deň/noc blend podľa smeru slnka (skutočná deklinácia + UTC hodina), zlatá modrá linka terminátora, odlesk slnka na oceáne, fresnel rim, atmosférický halo, hviezdne pozadie.
-- **Vrstvy** (prepínateľné, predvolene zapnuté: satelit, noc, vrstevnice, hranice):
+- **Vrstvy** (prepínateľné, predvolene zapnuté: satelit, noc, oblaky, vrstevnice, hranice):
   - Satelitná mapa (deň) — 4096×2048
   - Nočné svetlá (noc) — 4096×2048
+  - Oblaky — polopriesvitná vrstva nad povrchom (2048×1024), nasvietená slnkom, pomaly sa posúva na východ (~9 min na obeh)
   - Reliéf — hypsometrická tint + hillshade z výškovej textúry (shader)
   - Vrstevnice — 250 / 500 / 1000 / 1500 / 2000 / 3000 / 4000 m, vygenerované marching squares z DEM (4096² mriežka)
   - Hranice štátov — Natural Earth 1:50m, zjednodušené
@@ -55,11 +56,12 @@ pnpm data       # = data:fetch + data:build (~1 min, surové dáta sa cachujú v
 | --- | --- | --- |
 | `earth-day.webp` | 4096×2048, sRGB | three.js examples `earth_day_4096.jpg` (NASA Blue Marble) |
 | `earth-night.webp` | 4096×2048, sRGB | three.js examples `earth_night_4096.jpg` (NASA Black Marble) |
+| `earth-clouds.webp` | 2048×1024, šedá (intenzita) | `fair_clouds_4k.png` z turban/webgl-earth (NASA-derived); alfa kanál → intenzita, downsample 2× |
 | `elevation.bin` | 2048×1024 uint8, 0–6000 m, equirect | AWS Terrain Tiles (Terrarium) z=4 → 4096² web-mercator mriežka |
 | `contours.bin` | polyline: `u32 počet`, potom pre každú líniu `f32 level`, `u32 n`, `n× (i16 lon×180, i16 lat×180)` | marching squares nad DEM, Douglas-Peucker (0,02°) |
 | `borders.json` | `[{ n, a2, a3, pop, cont, sub, bbox, rings }]`, súradnice ×100 | Natural Earth 1:50m admin 0 countries, Douglas-Peucker (0,03°) |
 
-`scripts/fetch-data.mjs` sťahuje surové súbory (textúry, GeoJSON, 256 výškových dlaždíc) do `scripts/.cache/` (gitignored), `scripts/build-data.mjs` z nich vyrobí výsledné súbory. Skripty sú bez závislostí okrem `pngjs` na dekódovanie dlaždíc.
+`scripts/fetch-data.mjs` sťahuje surové súbory (textúry, GeoJSON, 256 výškových dlaždíc) do `scripts/.cache/` (gitignored), `scripts/build-data.mjs` z nich vyrobí výsledné súbory. Skripty sú bez závislostí okrem `pngjs` (dekódovanie výškových dlaždíc a oblakovej mapy).
 
 Vrstevnice: pri z=4 vzniklo 34 284 línií s 381 004 bodmi (1,8 MB). Oceán je v Terrarium dátach výška 0, preto sú hladiny len kladné; najnižšia 250 m je zároveň najhustejšia.
 
@@ -73,6 +75,7 @@ src/
     globe/
       GlobeScene.tsx      <Canvas> + hviezdy + Suspense
       Globe.tsx           ShaderMaterial glóbusu, načítanie textúr, pickovanie štátov
+      Clouds.tsx          polopriesvitná vrstva oblakov (shader, osvetlenie slnkom, drift)
       Atmosphere.tsx      additívny fresnel halo (BackSide)
       BorderLines.tsx     LineSegments hraníc + načítanie dát
       ContourLines.tsx    LineSegments vrstevníc (vertex colors podľa výšky)
@@ -89,7 +92,8 @@ src/
   data/cities.ts          zoznam miest pre vyhľadávanie
 ```
 
-- **Shader glóbusu** (`Globe.tsx`): `ndl = dot(N, sunDir)` → `smoothstep` dá `dayMix`; deň = textúra × (ambient + difúz), noc = tmavá báza + nočná textúra; relief prepíše `dayCol` hypsometrickou škálou × hillshade (gradient výškovej textúry 2048×1024, 5 tapov); odlesk = Blinn-Phong `pow 150` len na oceáne (`elevation == 0`). Výstup je manuálne gama-korigovaný (ShaderMaterial nerobí colorspace conversion sám).
+- **Shader glóbusu** (`Globe.tsx`): `ndl = dot(N, sunDir)` → `smoothstep` dá `dayMix`; deň = textúra × (ambient + difúz), noc = tmavá báza + nočná textúra; relief prepíše `dayCol` hypsometrickou škálou × hillshade (gradient výškovej textúry 2048×1024, 5 tapov); odlesk = Blinn-Phong `pow 420` len na oceáne (`elevation == 0`). Výstup je manuálne gama-korigovaný (ShaderMaterial nerobí colorspace conversion sám).
+- **Oblaky** (`Clouds.tsx`): samostatná guľa s polomerom 1.0045 (nad hranicami aj vrstevnicami), `ShaderMaterial` s `transparent: true, depthWrite: false`. Intenzita z šedej textúry, `light = smoothstep(-0.18, 0.42, ndl)` — cez deň biele, v noci takmer neviditeľné. `mesh.rotation.y += delta * 0.012` = pomalý posun na východ.
 - **Mapovanie súradníc** je rovnaké ako `THREE.SphereGeometry` + equirect textúra: `latLonToVec3` a inverzný `vec3ToLatLon` sú v `lib/geo.ts` a testované round-tripom.
 - **Pickovanie**: raycast bod na guli → lat/lon → `countryAt()` (even-odd cez všetky prstence, bbox prefiltrovanie). Klik ignoruje ťah (`e.delta > 6`).
 - **Uniformy**: `Globe` ich synchronizuje v `useFrame` zo zustand storu (žiadny re-render pri slideri slnka). React Compiler pravidlá (eslint) nedovolia mutovať hodnoty z hookov — preto vlastná `EarthTextureLoader` podtrieda a `syncUniforms` helper mimo komponentu.
@@ -106,6 +110,7 @@ Overené v produkčnom builde (`pnpm build && PORT=3040 pnpm start`) cez CDP v s
 - klik → karta štátu (napr. `Rakúsko · AUT · Európa · 8 877 067 obyvateľov`), Esc kartu zatvorí;
 - reliéf + slnko 10:30 → hypsometrická mapa (Alpy biele, nížiny zelené), screenshot skontrolovaný;
 - vyhľadávanie „kos" → Košice → fly-to;
+- oblaky: vrstva viditeľná (posunú sa aj po vypnutí/zapnutí cez panel), toggle ju skryje; pri statickej kamere a zastavenej rotácii sa medzi dvoma screenshotmi (5 s) zmenilo 103 726 px v kruhu glóbu = drift oblakov;
 - mobil 390×844 (DPR 2): canvas 390×844, bez horizontálneho scrollu, FOV 58, init vzdialenosť 4.53, sheet vrstiev funguje, preset Slovensko → dist 1.50.
 
 ## Checklist
@@ -113,7 +118,7 @@ Overené v produkčnom builde (`pnpm build && PORT=3040 pnpm start`) cez CDP v s
 - [x] M1 — scaffold Next.js 16 (App Router, TS) + Tailwind 4 + Vercel config (bez `cacheComponents`)
 - [x] M2 — dátový pipeline: 4096 textúry, Natural Earth hranice, Terrarium z=4 → `elevation.bin`, `contours.bin` (marching squares), `borders.json`
 - [x] M3 — 3D scéna: vlastný shader (deň/noc, reliéf, odlesk), atmosféra, hviezdy, OrbitControls s dampingom
-- [x] M4 — vrstvy (satelit, noc, reliéf, vrstevnice, hranice, mriežka) + slnko (UTC slider, animácia, Teraz)
+- [x] M4 — vrstvy (satelit, noc, oblaky, reliéf, vrstevnice, hranice, mriežka) + slnko (UTC slider, animácia, Teraz)
 - [x] M5 — UI: panel vrstiev (desktop + mobile sheet), presety s fly-to, vyhľadávanie, tooltip, karta štátu, readout súradníc, loading overlay
 - [x] M6 — testy (vitest), lint, tsc, produkčný build, README, Vercel deploy
 
@@ -122,11 +127,12 @@ Overené v produkčnom builde (`pnpm build && PORT=3040 pnpm start`) cez CDP v s
 - Textúry sú 4096 px — pri najbližšom zoome (d ≈ 1.2) sú mäkké; 8k by pomohlo (väčší prenos).
 - Výšková mriežka je z=4 (~20 km/px pri rovníku) — vrstevnice sú na globálne meradlo, nie na turistické mapy; regionálny detail by chcel z=8+ dlaždice pre vybraný výrez.
 - Odlesk slnka je priblížený (nie fyzikálne Merkátorové skreslenie) — na efekt stačí.
-- Nápady: oblaky (tretia textúra), animácia rotácie oblakov, time-lapse terminátora, export screenshotu (canvas.toBlob), URL stav (pohľad + vrstvy), PWA.
+- Nápady: tiene oblakov na povrch, time-lapse terminátora, export screenshotu (canvas.toBlob), URL stav (pohľad + vrstvy), PWA.
 
 ## Atribúcie a licencie
 
 - Textúry dňa/noci: three.js examples (`earth_day_4096.jpg`, `earth_night_4096.jpg`) — NASA Visible Earth (Blue Marble / Black Marble), public domain.
+- Oblaky: `fair_clouds_4k.png` z [turban/webgl-earth](https://github.com/turban/webgl-earth) — NASA-derived cloud cover, voľne použiteľné.
 - Hranice: [Natural Earth](https://www.naturalearthdata.com/) 1:50m Admin 0 Countries, public domain.
 - Výšky: [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen Terrarium), zdrojové dáta SRTM / GMTED2010 / ETOPO1 a i.
 - Fonty: Inter, Space Grotesk (SIL Open Font License) cez `next/font`.

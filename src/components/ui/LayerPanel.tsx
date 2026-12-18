@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Cloud,
   Grid3X3,
   Layers,
   LocateFixed,
@@ -23,6 +24,7 @@ import { currentUtcHours, useGlobeStore, type LayerId } from "@/store/globe-stor
 const LAYERS: { id: LayerId; label: string; hint: string; icon: LucideIcon }[] = [
   { id: "day", label: "Satelitná mapa", hint: "denná strana", icon: Satellite },
   { id: "night", label: "Nočné svetlá", hint: "nočná strana", icon: Moon },
+  { id: "clouds", label: "Oblaky", hint: "posun na východ", icon: Cloud },
   { id: "relief", label: "Reliéf", hint: "hypsometria", icon: Mountain },
   { id: "contours", label: "Vrstevnice", hint: "250 – 4000 m", icon: Spline },
   { id: "borders", label: "Hranice štátov", hint: "klik = detail krajiny", icon: MapIcon },

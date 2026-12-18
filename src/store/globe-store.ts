@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import type { Country } from "@/lib/geo";
 
-export type LayerId = "day" | "night" | "relief" | "contours" | "borders" | "grid";
+export type LayerId = "day" | "night" | "clouds" | "relief" | "contours" | "borders" | "grid";
 export type AssetId = "textures" | "data";
 
 /** Cieľ animovaného letu kamery. `distance <= 0` = automatické prispôsobenie (celý glóbus). */
@@ -46,7 +46,7 @@ export function currentUtcHours(): number {
 let flyNonce = 0;
 
 export const useGlobeStore = create<GlobeState>((set) => ({
-  layers: { day: true, night: true, relief: false, contours: true, borders: true, grid: false },
+  layers: { day: true, night: true, clouds: true, relief: false, contours: true, borders: true, grid: false },
   toggleLayer: (id) => set((s) => ({ layers: { ...s.layers, [id]: !s.layers[id] } })),
 
   sunUtc: currentUtcHours(),

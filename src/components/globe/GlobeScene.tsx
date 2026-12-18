@@ -6,6 +6,7 @@ import { Canvas } from "@react-three/fiber";
 import Atmosphere from "./Atmosphere";
 import BorderLines from "./BorderLines";
 import CameraRig from "./CameraRig";
+import Clouds from "./Clouds";
 import ContourLines from "./ContourLines";
 import Globe from "./Globe";
 import Graticule from "./Graticule";
@@ -22,6 +23,7 @@ export default function GlobeScene() {
       <Stars radius={90} depth={60} count={7000} factor={3.4} saturation={0} fade speed={0.35} />
       <Suspense fallback={null}>
         <Globe />
+        <Clouds />
         <Atmosphere />
         <BorderLines />
         <ContourLines />
