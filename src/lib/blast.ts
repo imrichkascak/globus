@@ -26,6 +26,27 @@ export const MAX_BLASTS = 6;
 /** Vzdušný výbuch v optimálnej výške vs. kontaktný (povrchový) výbuch. */
 export type BurstType = "air" | "surface";
 
+/**
+ * Ťap vs. dvojtap na glóbuse: jednoduchý ťap sa odpáli až po TAP_SETTLE_MS,
+ * aby ho druhé ťapnutie do TAP_WINDOW_MS stihlo zrušiť. Rovnaké okno (300 ms,
+ * rovnako ako Android double-tap timeout) = žiadne prekrytie, kde by vznikla
+ * 1× aj 2× bomba.
+ */
+export const TAP_WINDOW_MS = 300;
+export const TAP_SETTLE_MS = 300;
+export const TAP_MAX_DIST_PX = 28;
+
+/** Je ťap na (x, y) v čase `now` dvojklik/dvojtap po predchádzajúcom ťape `last`? */
+export function isDoubleTap(
+  last: { t: number; x: number; y: number } | null,
+  now: number,
+  x: number,
+  y: number,
+): boolean {
+  if (!last) return false;
+  return now - last.t < TAP_WINDOW_MS && Math.hypot(x - last.x, y - last.y) < TAP_MAX_DIST_PX;
+}
+
 export const BURST_LABELS: Record<BurstType, string> = {
   air: "Vzdušný",
   surface: "Povrchový",

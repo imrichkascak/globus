@@ -3,6 +3,7 @@
 import { use, useEffect, useMemo, useRef } from "react";
 import { useFrame, useLoader, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
+import { TAP_SETTLE_MS, isDoubleTap } from "@/lib/blast";
 import { countryAt, sunDirForUtcHour, vec3ToLatLon } from "@/lib/geo";
 import { useGlobeStore } from "@/store/globe-store";
 
@@ -174,6 +175,9 @@ export default function Globe() {
   const elevTex = use(loadElevationTexture());
   const markAsset = useGlobeStore((s) => s.markAsset);
   const clickTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastTap = useRef<{ t: number; x: number; y: number } | null>(null);
+  /** Začiatok stlačenia (na rozlíšenie ťapu od rotácie a multi-dotyku). */
+  const press = useRef<{ x: number; y: number; multi: boolean } | null>(null);
 
   useEffect(
     () => () => {
@@ -181,6 +185,19 @@ export default function Globe() {
     },
     [],
   );
+
+  // Ak pointerup skončí mimo glóbus (napr. počas rotácie), stav stlačenia sa musí vyčistiť.
+  useEffect(() => {
+    const clearPress = () => {
+      press.current = null;
+    };
+    window.addEventListener("pointerup", clearPress);
+    window.addEventListener("pointercancel", clearPress);
+    return () => {
+      window.removeEventListener("pointerup", clearPress);
+      window.removeEventListener("pointercancel", clearPress);
+    };
+  }, []);
 
   useEffect(() => {
     markAsset("textures");
@@ -227,39 +244,69 @@ export default function Globe() {
 
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
-    if (e.delta > 6) return; // bol to ťah, nie klik
-    const { lat, lon } = vec3ToLatLon(e.point.x, e.point.y, e.point.z);
+    if (e.delta > 8) return; // bol to ťah (rotácia glóbu), nie klik
     const s = useGlobeStore.getState();
-    if (s.nukeMode) {
-      // počkaj 240 ms na prípadný dvojklik (ten odpáli 2× silnejšiu bombu)
-      if (clickTimer.current) clearTimeout(clickTimer.current);
-      clickTimer.current = setTimeout(() => {
-        clickTimer.current = null;
-        useGlobeStore.getState().detonate(lat, lon, 1);
-      }, 240);
-      return;
-    }
+    if (s.nukeMode) return; // výbuch rieši pointerup (funguje aj pre dotyk)
+    const { lat, lon } = vec3ToLatLon(e.point.x, e.point.y, e.point.z);
     s.setSelected(countryAt(s.countries, lat, lon));
   };
 
-  const handleDoubleClick = (e: ThreeEvent<MouseEvent>) => {
-    e.stopPropagation();
-    const s = useGlobeStore.getState();
-    if (!s.nukeMode) return;
+  const handlePointerDown = (e: ThreeEvent<PointerEvent>) => {
+    const { clientX: x, clientY: y } = e.nativeEvent;
+    if (press.current) {
+      press.current = { ...press.current, multi: true }; // druhý prst = pinch, nie ťap
+    } else {
+      press.current = { x, y, multi: false };
+    }
+  };
+
+  const cancelPending = () => {
     if (clickTimer.current) {
       clearTimeout(clickTimer.current);
       clickTimer.current = null;
     }
+  };
+
+  /**
+   * Ťap na glóbus v režime výbuchu (myš aj dotyk). Druhé ťapnutie do
+   * TAP_WINDOW_MS na blízkych súradniciach = dvojklik/dvojtap → 2× silná bomba;
+   * inak po TAP_SETTLE_MS jedna bomba. Pointer eventy sú spoľahlivé aj na
+   * mobile (tam býva dblclick/click pri dvojtape potlačený).
+   */
+  const handlePointerUp = (e: ThreeEvent<PointerEvent>) => {
+    const start = press.current;
+    press.current = null;
+    const s = useGlobeStore.getState();
+    if (!s.nukeMode || !start || start.multi) return;
+
+    const { clientX: x, clientY: y } = e.nativeEvent;
+    if (Math.hypot(x - start.x, y - start.y) > 8) return; // bol to ťah, nie ťap
+    e.stopPropagation();
+
     const { lat, lon } = vec3ToLatLon(e.point.x, e.point.y, e.point.z);
-    s.detonate(lat, lon, 2);
+    const now = performance.now();
+    if (isDoubleTap(lastTap.current, now, x, y)) {
+      lastTap.current = null;
+      cancelPending();
+      s.detonate(lat, lon, 2);
+      return;
+    }
+    lastTap.current = { t: now, x, y };
+    // počkaj na prípadné druhé ťapnutie (to odpáli 2× silnejšiu bombu)
+    cancelPending();
+    clickTimer.current = setTimeout(() => {
+      clickTimer.current = null;
+      useGlobeStore.getState().detonate(lat, lon, 1);
+    }, TAP_SETTLE_MS);
   };
 
   return (
     <mesh
       onPointerMove={handlePointerMove}
       onPointerOut={handlePointerOut}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
       onClick={handleClick}
-      onDoubleClick={handleDoubleClick}
     >
       <sphereGeometry args={[1, 160, 80]} />
       <primitive object={material} attach="material" />

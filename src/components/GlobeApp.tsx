@@ -7,6 +7,7 @@ import CursorReadout from "./ui/CursorReadout";
 import HoverTooltip from "./ui/HoverTooltip";
 import LayerPanel from "./ui/LayerPanel";
 import LoadingOverlay from "./ui/LoadingOverlay";
+import MobileBlastFab from "./ui/MobileBlastFab";
 import SearchBox from "./ui/SearchBox";
 import TopBar from "./ui/TopBar";
 import ViewPresets from "./ui/ViewPresets";
@@ -30,6 +31,7 @@ export default function GlobeApp() {
       <TopBar />
       <SearchBox />
       <LayerPanel />
+      <MobileBlastFab />
       <ViewPresets />
       <CountryCard />
       <BlastInfo />

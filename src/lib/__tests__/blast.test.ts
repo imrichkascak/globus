@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  TAP_SETTLE_MS,
+  TAP_WINDOW_MS,
   angularRadius,
   blastHeightKm,
   blastNote,
@@ -7,6 +9,7 @@ import {
   formatHeight,
   formatKm,
   formatYield,
+  isDoubleTap,
   type BurstType,
 } from "../blast";
 
@@ -89,6 +92,27 @@ describe("blastHeightKm", () => {
     expect(blastHeightKm(1000, "air")).toBeCloseTo(2.4, 2);
     expect(blastHeightKm(100, "surface")).toBe(0);
     expect(blastHeightKm(100)).toBe(blastHeightKm(100, "air"));
+  });
+});
+
+describe("isDoubleTap", () => {
+  const first = { t: 1000, x: 200, y: 300 };
+
+  it("detects a second tap within the window and near the first", () => {
+    expect(isDoubleTap(first, 1000 + TAP_WINDOW_MS - 1, 204, 303)).toBe(true);
+    expect(isDoubleTap(first, 1000 + 80, 200, 300)).toBe(true);
+  });
+
+  it("ignores taps that are too late or too far away", () => {
+    expect(isDoubleTap(first, 1000 + TAP_WINDOW_MS, 200, 300)).toBe(false); // presne na hranici
+    expect(isDoubleTap(first, 1000 + 500, 200, 300)).toBe(false);
+    expect(isDoubleTap(first, 1000 + 80, 240, 300)).toBe(false); // 40 px > 28 px
+    expect(isDoubleTap(null, 1000, 200, 300)).toBe(false);
+  });
+
+  it("keeps the single-tap settle window at least as long as the double-tap window", () => {
+    // inak by pri ťape v okne (TAP_SETTLE_MS, TAP_WINDOW_MS) vznikla 1× aj 2× bomba
+    expect(TAP_SETTLE_MS).toBeGreaterThanOrEqual(TAP_WINDOW_MS);
   });
 });
 

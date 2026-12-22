@@ -159,7 +159,11 @@ function PanelContent({ onClose }: { onClose?: () => void }) {
           role="switch"
           aria-checked={nukeMode}
           aria-label="Výbuch na klik"
-          onClick={toggleNukeMode}
+          onClick={() => {
+            toggleNukeMode();
+            // po zapnutí režimu zavri mobilný sheet, nech sa dá hneď ťapnúť na glóbus
+            if (!nukeMode) onClose?.();
+          }}
           className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-white/[0.06]"
         >
           <span className="min-w-0 flex-1">
