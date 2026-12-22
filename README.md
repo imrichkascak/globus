@@ -24,6 +24,7 @@ Deň/noc podľa reálnej polohy slnka, **oblaky**, reliéf, **reálne vrstevnice
 - **„Tu si"** — červený pulzujúci bod s štítkom na tvojej polohe (geolokácia prehliadača, fallback Bratislava); konštantná veľkosť na obrazovke, na odvrátenej strane glóbu skrytý.
 - **Simulácia výbuchu** — switch „Výbuch na klik" v paneli: klik na glóbus odpáli bombu (biely záblesk, ohnivá guľa, tlaková vlna, zóny 20 / 5 / 1 psi + tepelné popáleniny 3. st.), **dvojklik = 2× silnejšia**; na výber 15 kt / 100 kt / 1 Mt a typ výbuchu **vzdušný** (optimálna výška 240 m × Y^⅓, OTA 1979) / **povrchový** (Kinney-Graham: vyšší blízky tlak, menší ďaleký dosah), max 6 výbuchov, karta s reálnymi polomermi v km, výškou výbuchu a zdrojom modelu. Polomery sú na glóbuse schematicky ×80 (reálne km sú sub-pixel), v karte sú skutočné hodnoty.
 - **Výbuch na mobile** — plávajúce tlačidlo ☢ vpravo dole: jeden ťap zapne/vypne režim bez otvárania panela vrstiev (keď je aktívne, svieti oranžovo a nad ním je chip sily — ťap cyklí 15 kt → 100 kt → 1 Mt — a nápoveda „dvojtap = 2×"); **dvojtap = 2× silná bomba** (detekcia cez pointer eventy, okno 300 ms), rotácia ani pinch bombu nezhodia; zapnutie switchu v mobilnom sheete sheet automaticky zavrie.
+- **Kompaktná karta výbuchu na mobile** — karta je na mobile úzka (šírka obrazovky, ~95 px vysoká): sila + typ výbuchu + súradnice v jednom riadku a zóny ako čipy (20 psi · 5 psi · 3. st. · 1 psi · oheň) v dvoch riadkoch namiesto piatich riadkov s hintmi; na desktope zostáva detailná verzia s poznámkou o modeli.
 - **Responzívne** — desktop panel vľavo, mobilný bottom sheet, adaptívny FOV kamery (glóbus sa vždy vmestí), sklenené (glass) panely.
 
 ## Spustenie
@@ -122,6 +123,7 @@ Overené v produkčnom builde (`pnpm build && PORT=3040 pnpm start`) cez CDP v s
 - mobil 390×844 (DPR 2): canvas 390×844, bez horizontálneho scrollu, FOV 58, init vzdialenosť 4.53, sheet vrstiev funguje, preset Slovensko → dist 1.50.
 - mobil – výbuch: plávajúce tlačidlo (FAB) viditeľné len < sm, ťap = `nukeMode:true` (label sa zmení na „Vypnúť režim výbuchu", pribudnú chipy „dvojtap = 2×" a „100 kt"); chip sily cyklí `100 → 1000 → 15 → 100 kt`; ťap na glóbus → `[{100 kt, dvojklik:false}]`, dvojtap (`Input.synthesizeTapGesture tapCount=2`) → `[{200 kt, dvojklik:true}]`; ťah prstom aj ťah mimo glóbus → 0 výbuchov a ďalší ťap funguje; switch v mobilnom sheete → režim zapnutý a sheet sa zavrel; FAB vypne režim a chipy zmiznú.
 - mobil – dvojtap: detekcia cez pointer eventy (pointerup s `delta ≤ 8 px`, okno `TAP_WINDOW_MS = 300 ms`, vzdialenosť `< 28 px`), pretože `dblclick`/druhý `click` býva na dotyku potlačený; `isDoubleTap` má 3 unit testy (30 testov spolu) vrátane invariantu `TAP_SETTLE_MS ≥ TAP_WINDOW_MS`; na desktope myšou dvojklik stále dá jednu 200 kt bombu.
+- mobil – karta výbuchu: `x 16, y 112, 358×95 px` (predtým 236 px široká, ~330 px vysoká), text `100 kt | vzdušný · výška 1,1 km · 19,87° s. š. · 5,68° v. d. | 20 psi 0,6 km · 5 psi 3,2 km · 3. st. 3,9 km · 1 psi 8,6 km · oheň 0,43 km`, čipy v 2 riadkoch, bez horizontálneho overflow (`scrollWidth = clientWidth = 356`), neprekrýva tlačidlo Vrstvy (`y 68–102` vs. karta od 112); desktop karta bez zmeny (`256×261`, s poznámkou OTA).
 
 ## Checklist
 
@@ -133,6 +135,7 @@ Overené v produkčnom builde (`pnpm build && PORT=3040 pnpm start`) cez CDP v s
 - [x] M6 — testy (vitest), lint, tsc, produkčný build, README, Vercel deploy
 - [x] M7 — simulácia výbuchu: switch, klik/dvojklik (2× sila), sily 15 kt / 100 kt / 1 Mt, vzdušný/povrchový výbuch (OTA 1979 vs Kinney-Graham, výška 240 m × Y^⅓), tlaková vlna + zóny 20/5/1 psi + popáleniny 3. st., karta s reálnymi km, vyčistenie
 - [x] M8 — mobil: plávajúce tlačidlo výbuchu (FAB) s cyklom sily, dvojtap = 2× (pointer eventy, okno 300 ms), ochrana proti rotácii/pinchu, auto-zatvorenie sheetu po zapnutí režimu
+- [x] M9 — mobil: kompaktná karta výbuchu (celá šírka, 95 px, čipy zón v 2 riadkoch), desktop karta bez zmeny
 
 ## Obmedzenia a ďalšie kroky
 
